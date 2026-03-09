@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  sessions     ChatSession[]
+  tickets      Ticket[]
+}
+
+model ChatSession {
+  id          String        @id @default(cuid())
+  userId      String
+  title       String
+  summary     String        @default("")
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages    ChatMessage[]
+  tickets     Ticket[]
+
+  @@index([userId, updatedAt])
+}
+
+model ChatMessage {
+  id         String      @id @default(cuid())
+  userId     String
+  sessionId  String
+  role       String
+  content    String
+  createdAt  DateTime    @default(now())
+  session    ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Ticket {
+  id           String   @id @default(cuid())
+  userId       String
+  sessionId    String
+  demand       String
+  tasksJson    String
+  risksJson    String
+  estimateJson String
+  conclusion   String
+  createdAt    DateTime @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session      ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([sessionId, createdAt])
+}
